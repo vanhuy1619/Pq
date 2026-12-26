@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Github</title>
+<meta property="og:title" content="Github">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:BV;font-weight:700;src:url(f-latin-700.woff2)}
+@font-face{font-family:BV;font-weight:700;src:url(f-vietnamese-700.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+1EA0-1EF9}
+@font-face{font-family:BV;font-weight:900;src:url(f-latin-900.woff2)}
+@font-face{font-family:BV;font-weight:900;src:url(f-vietnamese-900.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+1EA0-1EF9}
+html,body{height:100%;margin:0;overflow:hidden;background:#4d0610}
+body{font:700 16px/1.4 BV,system-ui,sans-serif;color:#ffd91f;
+background:radial-gradient(ellipse at 50% 48%,#ff9a3c33,#0000 60%),radial-gradient(ellipse at 50% 45%,#0000 35%,#1c000599),repeating-linear-gradient(90deg,#6d0813 0 14px,#83101c 26px,#520510 44px,#6d0813 52px)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#hint{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;pointer-events:none;text-shadow:0 1px 6px #2a0006}
+#hint a{color:#fff;pointer-events:auto}
+#mute{position:fixed;right:12px;top:12px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#8f0a16;display:grid;place-items:center;padding:0}
+#mute[hidden]{display:none}#mute.off .on,#mute:not(.off) .no{display:none}
+</style></head><body>
+<canvas id="c" role="img" aria-label="Thiệp sinh nhật 3D: Nhiệt liệt chào mừng tuổi tác đổi mới lần thứ XXV nhiệm kỳ 2026. Chúc mừng sinh nhật Nguyễn Nhật Phương Quỳnh 27-12-2026."></canvas>
+<div id="hint">Đang tải thiệp…</div>
+<noscript><style>#hint{display:none}</style><p style="padding:40vh 20px 0;text-align:center"><a style="color:#fff" href="../">Mở bản thiệp đơn giản</a></p></noscript>
+<button id="mute" hidden aria-label="Tắt hoặc bật nhạc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/><path class="no" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+<audio id="song" loop preload="auto" src="song.mp3"></audio>
+<script type="module">
+const $=i=>document.getElementById(i),hint=$('hint'),song=$('song'),mute=$('mute');
+try{
+const T=await import('./three.js');
+const W=4.4,H=6.2,PX=232,RED='#c8121f',DEEP='#8f0a16',GOLD='#ffd91f',CREAM='#fff3dc',PINK='#ff9db0';
+const load=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
+const VI='ẦẬẾỆỀỄẢÂỔỞỲỸỪỨàáậệếềễươửừứểởổđĐ';
+const [p1,p2]=await Promise.all([load('p1.jpg'),load('p2.jpg'),
+ Promise.race([Promise.all([700,900].flatMap(w=>[document.fonts.load(w+' 40px BV','Aa'),document.fonts.load(w+' 40px BV',VI)])),new Promise(r=>setTimeout(r,4000))])]);
+
+/* ---------- paper art drawn on canvases ---------- */
+const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
+const text=(g,s,x,y,size,max,color,wt=900,sy=1)=>{g.save();g.translate(x,y);g.scale(1,sy);g.font=`${wt} ${size}px BV,sans-serif`;const w=g.measureText(s).width;if(w>max)g.font=`${wt} ${size*max/w}px BV,sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=color;g.fillText(s,0,0);g.restore()};
+const rays=(g,x,y,n,c,r=2200)=>{g.fillStyle=c;for(let i=0;i<n;i++){const a=i*2*Math.PI/n;g.beginPath();g.moveTo(x,y);g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));g.lineTo(x+r*Math.cos(a+Math.PI/n),y+r*Math.sin(a+Math.PI/n));g.fill()}};
+const frame=(g,w,h)=>{g.strokeStyle=GOLD;g.lineWidth=5;g.strokeRect(24,24,w-48,h-48)};
+const bunting=(g,w,y0,sag,n,cs)=>{const y=v=>y0+4*sag*(v/w)*(1-v/w);g.strokeStyle=DEEP;g.lineWidth=5;g.beginPath();for(let x=0;x<=w;x+=16)g.lineTo(x,y(x));g.stroke();const s=w/n;for(let i=0;i<n;i++){const a=i*s+s*.12,b=(i+1)*s-s*.12;g.fillStyle=cs[i%cs.length];g.beginPath();g.moveTo(a,y(a));g.lineTo(b,y(b));g.lineTo((a+b)/2,y((a+b)/2)+s*.95);g.fill()}};
+const cw=Math.round(W*PX),chh=Math.round(H*PX);
+const coverT=tex(cw,chh,(g,w,h)=>{g.fillStyle=GOLD;g.fillRect(0,0,w,h);rays(g,w/2,h*.5,18,'#ffc400');bunting(g,w,26,120,9,[RED,'#fff',PINK]);
+ g.fillStyle=RED;g.beginPath();g.moveTo(0,h*.8);g.quadraticCurveTo(w/2,h*.7,w,h*.8);g.lineTo(w,h);g.lineTo(0,h);g.fill();
+ g.lineJoin='round';g.font='900 370px BV,sans-serif';g.textAlign='center';g.strokeStyle='#fff';g.lineWidth=44;g.strokeText('XXV',w/2,h*.56,w*.84);g.fillStyle=RED;g.fillText('XXV',w/2,h*.56,w*.84);
+ text(g,'Chạm để mở thiệp',w/2,h*.89,70,w*.8,GOLD)});
+const wallT=tex(cw,chh,(g,w,h)=>{g.fillStyle=RED;g.fillRect(0,0,w,h);rays(g,w/2,h*.8,22,'#d92a2c');frame(g,w,h);
+ text(g,'NHIỆT LIỆT CHÀO MỪNG',w/2,118,80,w*.86,GOLD);text(g,'TUỔI TÁC ĐỔI MỚI',w/2,206,80,w*.86,GOLD);text(g,'LẦN THỨ XXV NHIỆM KỲ 2026',w/2,284,80,w*.86,GOLD)});
+const floorT=tex(cw,chh,(g,w,h)=>{g.fillStyle=RED;g.fillRect(0,0,w,h);rays(g,w/2,1.75*PX,22,'#d92a2c');frame(g,w,h);
+ text(g,'Chúc mừng sinh nhật',w/2,865,58,w*.84,'#fff',700,1.35);text(g,'Nguyễn Nhật',w/2,1010,112,w*.86,GOLD,900,1.3);text(g,'Phương Quỳnh',w/2,1165,112,w*.86,GOLD,900,1.3);text(g,'27-12-2026',w/2,1300,72,w*.8,'#fff',700,1.35)});
+
+/* ---------- scene ---------- */
+const R=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const S=new T.Scene,cam=new T.PerspectiveCamera(30,1,1,100),mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.9,...o});
+const hemi=new T.HemisphereLight('#fff4e6','#a03028',1.9),key=new T.DirectionalLight('#fff1dc',1.9);
+key.position.set(-3.5,8,9);key.target.position.set(0,1,2);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.radius=5;key.shadow.bias=-.0006;key.shadow.normalBias=.03;
+Object.assign(key.shadow.camera,{left:-5,right:5,top:7,bottom:-6,near:1,far:24});
+const glow=new T.PointLight('#ffb648',0,9,1.6);glow.position.set(0,1.1,1.55);
+S.add(hemi,key,key.target,glow);
+const mesh=(g,m,p,cast=1,recv=1)=>{const o=new T.Mesh(g,m);o.castShadow=!!cast;o.receiveShadow=!!recv;p.add(o);return o};
+const card=new T.Group;S.add(card);
+const page=new T.PlaneGeometry(W,H);
+const floor=mesh(page,mat('#fff',{map:floorT}),card,0);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,H/2);
+mesh(new T.BoxGeometry(W,.05,H),mat(DEEP),card).position.set(0,-.03,H/2);
+const wall=new T.Group;card.add(wall);
+const inner=mesh(page,mat('#fff',{map:wallT}),wall,0);inner.position.set(0,H/2,.004);
+const slab=mesh(new T.BoxGeometry(W,H,.04),mat(DEEP),wall);slab.position.set(0,H/2,-.02);
+const cover=mesh(page,mat('#fff',{map:coverT}),wall,0);cover.rotation.x=Math.PI;cover.position.set(0,H/2,-.044);
+
+/* photos stand off the back panel; unlit so that they keep their own colours */
+const pics=[p1,p2].map((im,i)=>{const g=new T.Group;wall.add(g);const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;
+ mesh(new T.BoxGeometry(1.72,2.2,.03),mat('#fff',{emissive:'#fff',emissiveIntensity:.12}),g,1,0);
+ const p=mesh(new T.PlaneGeometry(1.52,1.52*4/3),new T.MeshBasicMaterial({map:t}),g,0,0);p.position.set(0,.02,.02);
+ g.rotation.z=i?-.05:.05;g.position.set(i?.98:-.98,3.72,0);return g});
+
+/* pop-up cake: pleated paper rings with scalloped lids */
+const pop=new T.Group;pop.position.set(0,0,1.75);card.add(pop);
+const pleat=(r,h,n)=>{const v=[],P=i=>{const a=i*Math.PI/n,q=i%2?r*.9:r;return[q*Math.sin(a),q*Math.cos(a)]};for(let i=0;i<2*n;i++){const[a,b]=P(i),[c,d]=P(i+1);v.push(a,0,b,c,0,d,c,h,d,a,0,b,c,h,d,a,h,b)}const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();return g};
+const lid=(r,n)=>{const s=new T.Shape;for(let i=0;i<=n*8;i++){const a=i/(n*8)*2*Math.PI,q=r*(1+.06*Math.abs(Math.sin(a*n/2)));i?s.lineTo(q*Math.cos(a),q*Math.sin(a)):s.moveTo(q,0)}const g=new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:false});g.rotateX(-Math.PI/2);return g};
+const lit=[];let y=0;
+for(const[r,h,n,c,l]of[[1.16,.56,40,CREAM,RED],[.84,.48,30,PINK,'#fff'],[.54,.42,20,CREAM,RED]]){
+ const m=mat(c,{side:T.DoubleSide,emissive:'#ff9a2e',emissiveIntensity:0});lit.push(m);
+ mesh(pleat(r,h,n),m,pop).position.y=y;y+=h;
+ mesh(lid(r*1.05,Math.round(n*.7)),mat(l),pop).position.y=y;y+=.05;
+ const ring=mesh(new T.TorusGeometry(r*.97,.028,8,64),mat(GOLD,{emissive:'#a06a00',emissiveIntensity:.5}),pop,0);ring.rotation.x=Math.PI/2;ring.position.y=y;
+}
+const badge=mesh(new T.CylinderGeometry(1.215,1.215,.4,32,1,true,-.5,1),mat('#fff',{map:tex(720,240,(g,w,h)=>{g.fillStyle=RED;g.fillRect(0,0,w,h);g.strokeStyle=GOLD;g.lineWidth=10;g.strokeRect(12,12,w-24,h-24);text(g,'XXV',w/2,184,180,w*.8,GOLD)}),side:T.DoubleSide}),pop);badge.position.y=.28;
+const digit=(d,x)=>{const t=tex(256,320,(g,w,h)=>{g.font='900 300px BV,sans-serif';g.textAlign='center';g.lineJoin='round';g.lineWidth=36;g.strokeStyle='#fff';g.strokeText(d,w/2,270);g.fillStyle=RED;g.fillText(d,w/2,270)});
+ for(let i=0;i<5;i++){const m=mesh(new T.PlaneGeometry(.52,.65),mat('#fff',{map:t,alphaTest:.5,side:T.DoubleSide,emissive:'#fff',emissiveMap:t,emissiveIntensity:.15}),pop,i==2);m.position.set(x,y+.29,-.03+i*.015)}};
+digit('2',-.23);digit('5',.23);
+const flT=tex(128,192,(g,w,h)=>{const f=(s,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(w/2,h-10-150*s*1.1);g.bezierCurveTo(w/2+18*s,h-110*s,w/2+62*s,h-80*s,w/2+34*s,h-28);g.quadraticCurveTo(w/2,h,w/2-34*s,h-28);g.bezierCurveTo(w/2-62*s,h-80*s,w/2-18*s,h-110*s,w/2,h-10-150*s*1.1);g.fill()};f(1,'#ff7a1c');f(.7,'#ffc43a');f(.42,'#fff8d8')});
+const haT=tex(128,128,(g,w)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#ffcf6acc');r.addColorStop(.4,'#ff9d3055');r.addColorStop(1,'#ff800000');g.fillStyle=r;g.fillRect(0,0,w,w)});
+const flames=[-.23,.23].map(x=>{const f=new T.Sprite(new T.SpriteMaterial({map:flT,transparent:true,depthWrite:false})),h=new T.Sprite(new T.SpriteMaterial({map:haT,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));f.center.set(.5,0);f.position.set(x,y+.56,0);h.position.set(x,y+.68,0);pop.add(h,f);return{f,h}});
+
+/* confetti */
+const N=110,conf=new T.InstancedMesh(new T.PlaneGeometry(.11,.17),new T.MeshBasicMaterial({side:T.DoubleSide}),N),bits=[],O=new T.Object3D;
+for(let i=0;i<N;i++){conf.setColorAt(i,new T.Color([GOLD,'#fff',PINK,'#ff5a36'][i%4]));bits.push({y:-99})}
+conf.frustumCulled=false;conf.visible=false;S.add(conf);
+const throwBits=()=>{if(calm)return;conf.visible=true;for(const b of bits){const a=Math.random()*6.3,s=.5+Math.random()*2;Object.assign(b,{x:0,y:1.8,z:1.75,vx:Math.cos(a)*s,vy:4+Math.random()*4.5,vz:Math.sin(a)*s,r:Math.random()*6,w:Math.random()*8-4})}};
+
+/* ---------- camera that fits the card to any screen ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const box=(...p)=>p.map(q=>new T.Vector3(...q)),w2=W/2;
+const views={shut:{pitch:1.08,pts:box([-w2,0,0],[w2,0,0],[-w2,0,H],[w2,0,H])},open:{pitch:.5,pts:box([-w2,H,-.6],[w2,H,-.6],[-w2,0,H],[w2,0,H],[-w2,0,0],[w2,0,0])}};
+const put=(yaw,pitch,t,d)=>{cam.position.set(t.x+d*Math.sin(yaw)*Math.cos(pitch),t.y+d*Math.sin(pitch),t.z+d*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(t);cam.updateMatrixWorld()};
+const fit=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ for(const v of Object.values(views)){v.t=new T.Vector3(0,1,2);v.d=16;for(let k=0;k<14;k++){put(0,v.pitch,v.t,v.d);let y0=9,y1=-9,x=0;for(const p of v.pts){const q=p.clone().project(cam);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);x=Math.max(x,Math.abs(q.x))}
+  const up=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion),low=-1+110/h,mid=(y0+y1)/2-(low+.97)/2;v.t.addScaledVector(up,mid*v.d*Math.tan(cam.fov*Math.PI/360));
+  v.d*=Math.max(x/.88,(y1-y0)/(.97-low))}}};
+addEventListener('resize',fit);fit();
+
+/* ---------- touch ---------- */
+let open=0,go=false,out=false,yaw=0,pit=0,ty=0,tp=0,drag=null,moved=0,life=1;
+const play=()=>song.play().then(()=>mute.classList.remove('off')).catch(()=>mute.classList.add('off'));
+const tap=()=>{if(!go){go=true;mute.hidden=false;hint.textContent='Vuốt để xoay, chạm để thổi nến';play();setTimeout(throwBits,calm?0:1500)}
+ else if(open>.95){out=!out;hint.textContent=out?'Chạm để thắp lại nến':'Vuốt để xoay, chạm để thổi nến';if(out)throwBits()}};
+const C=$('c');
+C.onpointerdown=e=>{drag=[e.clientX,e.clientY];moved=0;try{C.setPointerCapture(e.pointerId)}catch{}};
+C.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);drag=[e.clientX,e.clientY];if(moved>8){ty=Math.max(-1,Math.min(1,ty-dx*.006));tp=Math.max(-.35,Math.min(.6,tp+dy*.004))}};
+C.onpointerup=()=>{if(drag&&moved<=8)tap();drag=null};C.onpointercancel=()=>drag=null;
+addEventListener('keydown',e=>{if((e.key==' '||e.key=='Enter')&&e.target!==mute)tap();if(e.key=='ArrowLeft')ty=Math.max(-1,ty-.15);if(e.key=='ArrowRight')ty=Math.min(1,ty+.15)});
+mute.onclick=()=>{if(song.paused)play();else{song.pause();mute.classList.add('off')}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)song.pause();else if(go&&!mute.classList.contains('off'))play()});
+
+/* ---------- animate ---------- */
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,back=x=>1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2),cl=x=>Math.max(0,Math.min(1,x));
+let last=0,tt=new T.Vector3;
+function step(ms){
+ const dt=Math.min(.05,(ms-last)/1000||0),t=ms/1000;last=ms;
+ if(go)open=calm?1:cl(open+dt/2.6);
+ const e=ease(cl(open/.85)),u=back(cl((open-.3)/.7)),k=cl((open-.3)/.7);
+ wall.rotation.x=(Math.PI/2-.035)*(1-e)-.09*e;
+ pop.visible=k>0;pop.scale.set(.6+.4*u,Math.max(.001,u),.6+.4*u);
+ for(const p of pics){p.visible=open>.08;p.position.z=.03+.42*u*cl(k*2)}
+ inner.visible=open>0;
+ life+=((out?0:1)-life)*Math.min(1,dt*7);
+ const fl=1+.09*Math.sin(t*11)+.06*Math.sin(t*17.3),on=cl((open-.7)/.3);
+ glow.intensity=on*(3.5+6.5*life*fl);for(const m of lit)m.emissiveIntensity=on*(.12+.3*life*fl);
+ hemi.intensity=1.9-.35*on;key.intensity=1.9-.35*on;
+ flames.forEach(({f,h},i)=>{const q=life*on*(1+.1*Math.sin(t*13+i*2));f.scale.set(.24*life*on+.0001,.36*q+.0001,1);h.scale.setScalar(1.3*q+.0001);f.material.rotation=.07*Math.sin(t*6+i)});
+ if(conf.visible){let live=0;bits.forEach((b,i)=>{if(b.y>-3){live=1;b.vy-=5.5*dt;if(b.vy<-1.5)b.vy=-1.5;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.r+=b.w*dt}O.position.set(b.x||0,b.y,b.z||0);O.rotation.set(b.r||0,(b.r||0)*.7,b.r||0);O.updateMatrix();conf.setMatrixAt(i,O.matrix)});conf.instanceMatrix.needsUpdate=true;if(!live)conf.visible=false}
+ yaw+=(ty-yaw)*Math.min(1,dt*8);pit+=(tp-pit)*Math.min(1,dt*8);
+ const sway=calm||drag?0:.07*Math.sin(t*.7);
+ tt.lerpVectors(views.shut.t,views.open.t,e);
+ put(yaw+sway,views.shut.pitch*(1-e)+views.open.pitch*e+pit,tt,(views.shut.d*(1-e)+views.open.d*e)*(1+.32*Math.abs(yaw)));
+ R.render(S,cam);
+}
+R.setAnimationLoop(step);
+hint.textContent='';
+window.__card={tap,step,get open(){return open},spin:a=>ty=a};
+}catch(err){console.error(err);hint.innerHTML='Máy này chưa mở được bản 3D. <a href="../">Mở bản thiệp đơn giản</a>'}
+</script>
+</body></html>
