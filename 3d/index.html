@@ -13,15 +13,18 @@ html,body{height:100%;margin:0;overflow:hidden;background:#ffb3c9}
 body{font:700 16px/1.4 BV,system-ui,sans-serif;color:#b30a24;
 background:radial-gradient(circle at 12% 16%,#fff6 0 5%,#0000 5.3%),radial-gradient(circle at 88% 10%,#ffe14d88 0 7%,#0000 7.3%),radial-gradient(circle at 94% 62%,#fff5 0 6%,#0000 6.3%),radial-gradient(circle at 4% 70%,#ffe14d77 0 8%,#0000 8.3%),radial-gradient(circle at 70% 93%,#fff6 0 6%,#0000 6.3%),linear-gradient(#ff8db0,#ffb9cd 45%,#ffd98a)}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#hint{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;pointer-events:none;text-shadow:0 0 8px #fff8}
+#hint{position:fixed;left:16px;right:16px;bottom:calc(66px + env(safe-area-inset-bottom,0px));text-align:center;pointer-events:none;text-shadow:0 0 8px #fff8}
 #hint a{color:#b30a24;pointer-events:auto}
 #mute{position:fixed;right:12px;top:12px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#d6102b;display:grid;place-items:center;padding:0}
+#save{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));height:46px;padding:0 20px 0 16px;border-radius:23px;background:#d6102b;color:#fff;display:flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none;box-shadow:0 4px 12px #a0102855;-webkit-tap-highlight-color:transparent}
+#save[hidden]{display:none}
 #mute[hidden]{display:none}#mute.off .on,#mute:not(.off) .no{display:none}
 </style></head><body>
 <canvas id="c" role="img" aria-label="Thiệp sinh nhật 3D: Nhiệt liệt chào mừng tuổi tác đổi mới lần thứ XXV nhiệm kỳ 2026. Chúc mừng sinh nhật Nguyễn Nhật Phương Quỳnh 27-12-2026."></canvas>
 <div id="hint">Đang tải thiệp…</div>
 <noscript><style>#hint{display:none}</style><p style="padding:40vh 20px 0;text-align:center"><a style="color:#b30a24" href="../">Mở bản thiệp đơn giản</a></p></noscript>
 <button id="mute" hidden aria-label="Tắt hoặc bật nhạc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/><path class="no" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+<a id="save" hidden href="thiep-sinh-nhat.webp" download="thiep-sinh-nhat.webp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Tải ảnh động</span></a>
 <audio id="song" loop preload="auto" src="music.mp3"></audio>
 <script type="module">
 const $=i=>document.getElementById(i),hint=$('hint'),song=$('song'),mute=$('mute');
@@ -126,20 +129,24 @@ const views={shut:{pitch:1.08,pts:box([-w2,0,0],[w2,0,0],[-w2,0,H],[w2,0,H])},op
 const put=(yaw,pitch,t,d)=>{cam.position.set(t.x+d*Math.sin(yaw)*Math.cos(pitch),t.y+d*Math.sin(pitch),t.z+d*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(t);cam.updateMatrixWorld()};
 const fit=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
  for(const v of Object.values(views)){v.t=new T.Vector3(0,1,2);v.d=16;for(let k=0;k<14;k++){put(0,v.pitch,v.t,v.d);let y0=9,y1=-9,x=0;for(const p of v.pts){const q=p.clone().project(cam);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);x=Math.max(x,Math.abs(q.x))}
-  const up=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion),low=-1+110/h,mid=(y0+y1)/2-(low+.97)/2;v.t.addScaledVector(up,mid*v.d*Math.tan(cam.fov*Math.PI/360));
+  const up=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion),low=-1+200/h,mid=(y0+y1)/2-(low+.97)/2;v.t.addScaledVector(up,mid*v.d*Math.tan(cam.fov*Math.PI/360));
   v.d*=Math.max(x/.88,(y1-y0)/(.97-low))}}};
 addEventListener('resize',fit);fit();
 
 /* ---------- touch ---------- */
+/* phones get the share sheet (it has Save Image); elsewhere the link downloads the file */
+const save=$('save');let pic=null,getting=null;
+const getPic=()=>getting??=fetch(save.href).then(q=>{if(!q.ok)throw 0;return q.blob()}).then(b=>pic=new File([b],'thiep-sinh-nhat.webp',{type:'image/webp'})).catch(()=>{getting=null});
+save.onclick=e=>{if(!pic||!matchMedia('(pointer:coarse)').matches||!navigator.canShare?.({files:[pic]}))return;e.preventDefault();navigator.share({files:[pic]}).catch(err=>{if(err.name!='AbortError')location.href=save.href})};
 let open=0,go=false,out=false,yaw=0,pit=0,ty=0,tp=0,drag=null,moved=0,life=1;
 const play=()=>song.play().then(()=>mute.classList.remove('off')).catch(()=>mute.classList.add('off'));
-const tap=()=>{if(!go){go=true;mute.hidden=false;hint.textContent='Vuốt để xoay, chạm để thổi nến';play();setTimeout(throwBits,calm?0:1500)}
+const tap=()=>{if(!go){go=true;mute.hidden=save.hidden=false;getPic();hint.textContent='Vuốt để xoay, chạm để thổi nến';play();setTimeout(throwBits,calm?0:1500)}
  else if(open>.95){out=!out;hint.textContent=out?'Chạm để thắp lại nến':'Vuốt để xoay, chạm để thổi nến';if(out)throwBits()}};
 const C=$('c');
 C.onpointerdown=e=>{drag=[e.clientX,e.clientY];moved=0;try{C.setPointerCapture(e.pointerId)}catch{}};
 C.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);drag=[e.clientX,e.clientY];if(moved>8){ty=Math.max(-1,Math.min(1,ty-dx*.006));tp=Math.max(-.35,Math.min(.6,tp+dy*.004))}};
 C.onpointerup=()=>{if(drag&&moved<=8)tap();drag=null};C.onpointercancel=()=>drag=null;
-addEventListener('keydown',e=>{if((e.key==' '||e.key=='Enter')&&e.target!==mute)tap();if(e.key=='ArrowLeft')ty=Math.max(-1,ty-.15);if(e.key=='ArrowRight')ty=Math.min(1,ty+.15)});
+addEventListener('keydown',e=>{if((e.key==' '||e.key=='Enter')&&e.target!==mute&&e.target!==save)tap();if(e.key=='ArrowLeft')ty=Math.max(-1,ty-.15);if(e.key=='ArrowRight')ty=Math.min(1,ty+.15)});
 mute.onclick=()=>{if(song.paused)play();else{song.pause();mute.classList.add('off')}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)song.pause();else if(go&&!mute.classList.contains('off'))play()});
 
@@ -168,7 +175,7 @@ function step(ms){
 }
 R.setAnimationLoop(step);
 hint.textContent='';
-window.__card={tap,step,get open(){return open},spin:a=>ty=a};
+window.__card={tap,step,throwBits,stop:()=>R.setAnimationLoop(null),get open(){return open},spin:a=>ty=a};
 }catch(err){console.error(err);hint.innerHTML='Máy này chưa mở được bản 3D. <a href="../">Mở bản thiệp đơn giản</a>'}
 </script>
 </body></html>
